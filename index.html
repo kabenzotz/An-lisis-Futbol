@@ -1,0 +1,445 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Análisis de partidos</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f6f5f1;--fg:#1a1c19;--muted:#5d6259;--card:#ffffff;--line:#dcdad2;--accent:#1f6f5c;--warn:#8a5000;--win:#1f6f5c;--draw:#6b6e65;--loss:#a33b2b;--ok:#1f6f5c}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#141614;--fg:#eef0ea;--muted:#a7ada2;--card:#1d201d;--line:#2f342e;--accent:#6fc3a9;--warn:#e9b35c;--win:#6fc3a9;--draw:#a7ada2;--loss:#e88672;--ok:#6fc3a9;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#141614;--fg:#eef0ea;--muted:#a7ada2;--card:#1d201d;--line:#2f342e;--accent:#6fc3a9;--warn:#e9b35c;--win:#6fc3a9;--draw:#a7ada2;--loss:#e88672;--ok:#6fc3a9;color-scheme:dark}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0 auto;background:var(--bg);color:var(--fg);font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:16px;line-height:1.6;letter-spacing:-0.005em;padding:20px 16px 40px;max-width:840px;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;font-feature-settings:"cv11","ss01"}
+h1{font-size:1.75rem;font-weight:800;letter-spacing:-0.02em;line-height:1.2;margin:0 0 6px}
+h2{font-size:1.125rem;font-weight:700;letter-spacing:-0.01em;line-height:1.3;margin:0 0 12px}
+p{margin:0 0 10px}
+.sub{color:var(--muted);margin:0 0 20px;font-size:.95rem;line-height:1.55}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;margin-bottom:16px}
+label{display:block;font-size:.85rem;font-weight:600;color:var(--muted);margin-bottom:6px}
+select,input[type=number]{width:100%;padding:10px 12px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--fg);font:inherit;font-size:1rem;line-height:1.4}
+.row{display:grid;grid-template-columns:1fr;gap:14px}
+@media(min-width:600px){.row{grid-template-columns:1fr 1fr}}
+.odds{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+@media(min-width:600px){.odds{grid-template-columns:repeat(5,1fr)}}
+.msg{font-size:.92rem;color:var(--muted);min-height:1.4em;margin:12px 0 0}
+.err{color:var(--loss);font-weight:600}
+.warn{color:var(--warn);font-size:.92rem;font-weight:600}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:.95rem}
+th,td{padding:8px 4px;border-bottom:1px solid var(--line);text-align:right}
+th{font-weight:600;color:var(--muted);font-size:.85rem}
+th:first-child,td:first-child{text-align:left}
+td.valor{color:var(--ok);font-weight:700}
+.bar{height:10px;background:var(--line);border-radius:6px;overflow:hidden;margin:6px 0 14px}
+.bar>span{display:block;height:100%;background:var(--accent);border-radius:6px}
+.probs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center;font-variant-numeric:tabular-nums;font-size:.9rem;color:var(--muted)}
+.probs b{display:block;font-size:1.45rem;font-weight:800;color:var(--fg);letter-spacing:-0.02em;line-height:1.2;margin-bottom:2px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 10px}
+.chip{width:28px;height:28px;border-radius:7px;display:inline-grid;place-items:center;color:#fff;font-weight:700;font-size:.85rem}
+.W{background:var(--win)}.D{background:var(--draw)}.L{background:var(--loss)}
+.grid2{display:grid;grid-template-columns:1fr;gap:16px}
+@media(min-width:600px){.grid2{grid-template-columns:1fr 1fr}}
+.small{font-size:.9rem;color:var(--muted);line-height:1.55}
+.reco{border-left:4px solid var(--accent)}
+.reco.no{border-left-color:var(--muted)}
+.reco .tag{display:inline-block;font-size:.8rem;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--accent);margin-bottom:6px}
+.reco.no .tag{color:var(--muted)}
+.reco p{font-size:1rem;line-height:1.6}
+.reco strong{font-weight:700}
+</style>
+</head>
+<body>
+<h1>Análisis de partidos</h1>
+<p class="sub">Datos de football-data.org, actualizados automáticamente una vez al día. Estimación orientativa, no garantiza ningún resultado.</p>
+
+<div class="card">
+  <div class="row">
+    <div>
+      <label for="league">Liga o competición</label>
+      <select id="league">
+        <option value="PD">LaLiga (España)</option>
+        <option value="PL">Premier League (Inglaterra)</option>
+        <option value="SA">Serie A (Italia)</option>
+        <option value="BL1">Bundesliga (Alemania)</option>
+        <option value="FL1">Ligue 1 (Francia)</option>
+        <option value="CL">Champions League</option>
+        <option value="DED">Eredivisie (Países Bajos)</option>
+        <option value="PPL">Primeira Liga (Portugal)</option>
+        <option value="ELC">Championship (Inglaterra)</option>
+        <option value="BSA">Brasileirão (Brasil)</option>
+      </select>
+    </div>
+    <div>
+      <label for="match">Partido próximo</label>
+      <select id="match" disabled><option>Carga una liga</option></select>
+    </div>
+  </div>
+  <p class="msg" id="msg"></p>
+</div>
+
+<div class="card">
+  <h2>Cuotas de la casa (opcional)</h2>
+  <div class="odds">
+    <div><label for="oH">Local</label><input id="oH" type="number" step="0.01" min="1" inputmode="decimal"></div>
+    <div><label for="oD">Empate</label><input id="oD" type="number" step="0.01" min="1" inputmode="decimal"></div>
+    <div><label for="oA">Visitante</label><input id="oA" type="number" step="0.01" min="1" inputmode="decimal"></div>
+    <div><label for="oO">Más de 2,5</label><input id="oO" type="number" step="0.01" min="1" inputmode="decimal"></div>
+    <div><label for="oU">Menos de 2,5</label><input id="oU" type="number" step="0.01" min="1" inputmode="decimal"></div>
+  </div>
+  <p class="small" style="margin-top:12px">Escribe las cuotas decimales de tu casa. La página calcula la ventaja de cada una según el modelo. Déjalas vacías si no las tienes.</p>
+</div>
+
+<div id="out"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const label = t => esc(t.shortName || t.name);
+let cache = {};
+
+$('league').onchange = () => loadLeague($('league').value);
+$('match').onchange = () => showMatch();
+['oH','oD','oA','oO','oU'].forEach(id => $(id).oninput = () => showMatch());
+
+async function loadLeague(code) {
+  $('match').disabled = true;
+  $('match').innerHTML = '<option>Cargando…</option>';
+  $('out').innerHTML = '';
+  try {
+    if (!cache[code]) {
+      $('msg').textContent = 'Cargando datos…';
+      const res = await fetch(`data/${code}.json?t=${Date.now()}`, { cache: 'no-store' });
+      if (!res.ok) throw new Error('Todavía no hay datos para esta competición. Revisa la ejecución de la actualización en GitHub Actions.');
+      const j = await res.json();
+      const matches = j.matches || [];
+      const finished = matches.filter(m => m.status === 'FINISHED')
+        .sort((a, b) => new Date(b.utcDate) - new Date(a.utcDate));
+      const upcoming = matches.filter(m => ['SCHEDULED','TIMED','IN_PLAY','PAUSED'].includes(m.status))
+        .sort((a, b) => new Date(a.utcDate) - new Date(b.utcDate));
+      let odds = [];
+      try {
+        const ro = await fetch(`data/odds/${code}.json?t=${Date.now()}`, { cache: 'no-store' });
+        if (ro.ok) odds = (await ro.json()).events || [];
+      } catch (e) {}
+      cache[code] = { table: j.table || [], finished, upcoming, updated: j.updated, odds };
+    }
+    const c = cache[code];
+    const opts = c.upcoming.slice(0, 100).map(m =>
+      `<option value="${m.id}">${m.matchday ? 'J' + esc(m.matchday) + ' · ' : ''}${label(m.homeTeam)} - ${label(m.awayTeam)} · ${new Date(m.utcDate).toLocaleDateString('es-ES',{day:'2-digit',month:'short'})}</option>`
+    ).join('');
+    const upd = c.updated ? ` Datos de ${new Date(c.updated).toLocaleString('es-ES',{dateStyle:'short',timeStyle:'short'})}.` : '';
+    if (opts) {
+      $('match').innerHTML = opts;
+      $('match').disabled = false;
+      $('msg').textContent = `${c.finished.length} partidos jugados, ${c.upcoming.length} pendientes.${upd}`;
+      showMatch();
+    } else {
+      $('match').innerHTML = '<option>No hay partidos próximos</option>';
+      $('msg').textContent = 'Esta competición no tiene partidos próximos en los datos.';
+    }
+  } catch (e) {
+    $('msg').innerHTML = `<span class="err">${esc(e.message)}</span>`;
+    $('match').innerHTML = '<option>—</option>';
+  }
+}
+
+const norm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z]/g, '');
+const sameTeam = (a, b) => { a = norm(a); b = norm(b); return !!a && !!b && (a.includes(b) || b.includes(a)); };
+
+// Busca el evento de cuotas que corresponde al partido (por nombres de equipo).
+function findOdds(events, m) {
+  const names = t => [t.shortName, t.name].filter(Boolean);
+  return events.find(e =>
+    names(m.homeTeam).some(n => sameTeam(e.home_team, n)) &&
+    names(m.awayTeam).some(n => sameTeam(e.away_team, n)));
+}
+
+// Mejor cuota disponible entre las casas del evento (1X2 y más/menos 2,5 goles).
+function bestPrices(ev) {
+  const out = { H: null, D: null, A: null, O: null, U: null };
+  if (!ev) return out;
+  for (const b of ev.bookmakers || []) for (const mk of b.markets || []) {
+    if (mk.key === 'h2h') for (const o of mk.outcomes) {
+      if (o.name === ev.home_team) out.H = Math.max(out.H || 0, o.price);
+      else if (o.name === ev.away_team) out.A = Math.max(out.A || 0, o.price);
+      else if (/draw/i.test(o.name)) out.D = Math.max(out.D || 0, o.price);
+    }
+    if (mk.key === 'totals') for (const o of mk.outcomes) {
+      if (Number(o.point) !== 2.5) continue;
+      if (o.name === 'Over') out.O = Math.max(out.O || 0, o.price);
+      if (o.name === 'Under') out.U = Math.max(out.U || 0, o.price);
+    }
+  }
+  return out;
+}
+
+function showMatch() {
+  try {
+    const c = cache[$('league').value];
+    const id = Number($('match').value);
+    const m = c && c.upcoming.find(x => x.id === id);
+    if (!m) return;
+    const bp = bestPrices(findOdds(c.odds || [], m));
+    ['H','D','A','O','U'].forEach(k => $('o' + k).value = bp[k] ? bp[k].toFixed(2) : '');
+    const odds = {
+      H: parseFloat($('oH').value) || 0,
+      D: parseFloat($('oD').value) || 0,
+      A: parseFloat($('oA').value) || 0,
+      O: parseFloat($('oO').value) || 0,
+      U: parseFloat($('oU').value) || 0
+    };
+    $('out').innerHTML = render(analyze(c, m), odds);
+  } catch (e) {
+    $('out').innerHTML = `<div class="card"><span class="err">No se pudo calcular el análisis: ${esc(e.message)}</span></div>`;
+  }
+}
+
+function venueStats(list, teamId, venue) {
+  const ms = list.filter(x => venue === 'home' ? x.homeTeam.id === teamId : x.awayTeam.id === teamId).slice(0, 10);
+  if (!ms.length) return { n: 0, gf: null, ga: null };
+  let gf = 0, ga = 0;
+  for (const x of ms) {
+    const h = x.score.fullTime.home, a = x.score.fullTime.away;
+    if (venue === 'home') { gf += h; ga += a; } else { gf += a; ga += h; }
+  }
+  return { n: ms.length, gf: gf / ms.length, ga: ga / ms.length };
+}
+
+function resultFor(x, teamId) {
+  const isHome = x.homeTeam.id === teamId;
+  const h = x.score.fullTime.home, a = x.score.fullTime.away;
+  const gf = isHome ? h : a, ga = isHome ? a : h;
+  return { r: gf > ga ? 'W' : gf === ga ? 'D' : 'L', gf, ga, opp: isHome ? x.awayTeam : x.homeTeam };
+}
+
+// Forma ponderada: los partidos más recientes pesan más (5,4,3,2,1). 1 = máximo.
+function formScore(results) {
+  const w = [5, 4, 3, 2, 1];
+  let s = 0, max = 0;
+  results.slice(0, 5).forEach((x, i) => {
+    const pts = x.r === 'W' ? 3 : x.r === 'D' ? 1 : 0;
+    s += w[i] * pts; max += w[i] * 3;
+  });
+  return max ? s / max : null;
+}
+
+// Posición media en la clasificación de los últimos 10 rivales.
+function avgRivalPos(list, teamId, table) {
+  const pos = [];
+  list.slice(0, 10).forEach(x => {
+    const oppId = x.homeTeam.id === teamId ? x.awayTeam.id : x.homeTeam.id;
+    const row = table.find(r => r.team.id === oppId);
+    if (row) pos.push(row.position);
+  });
+  return pos.length ? pos.reduce((s, p) => s + p, 0) / pos.length : null;
+}
+
+function poisson(l, k) {
+  let f = 1; for (let i = 2; i <= k; i++) f *= i;
+  return Math.exp(-l) * Math.pow(l, k) / f;
+}
+
+function analyze(c, m) {
+  const fin = c.finished;
+  const hid = m.homeTeam.id, aid = m.awayTeam.id;
+  const avgHome = fin.length ? fin.reduce((s, x) => s + x.score.fullTime.home, 0) / fin.length : 1.5;
+  const avgAway = fin.length ? fin.reduce((s, x) => s + x.score.fullTime.away, 0) / fin.length : 1.2;
+  const hHome = venueStats(fin, hid, 'home');
+  const aAway = venueStats(fin, aid, 'away');
+  const hAll = fin.filter(x => x.homeTeam.id === hid || x.awayTeam.id === hid);
+  const aAll = fin.filter(x => x.homeTeam.id === aid || x.awayTeam.id === aid);
+
+  const sample = Math.min(hHome.n, aAway.n);
+  let lh = avgHome, la = avgAway;
+  if (hHome.n && aAway.n && avgHome > 0 && avgAway > 0) {
+    lh = (hHome.gf / avgHome) * (aAway.ga / avgHome) * avgHome;
+    la = (aAway.gf / avgAway) * (hHome.ga / avgAway) * avgAway;
+  }
+
+  let pH = 0, pD = 0, pA = 0, pOver = 0, pBtts = 0, best = { p: -1, h: 0, a: 0 };
+  const N = 8;
+  for (let h = 0; h < N; h++) for (let a = 0; a < N; a++) {
+    const p = poisson(lh, h) * poisson(la, a);
+    if (h > a) pH += p; else if (h === a) pD += p; else pA += p;
+    if (h + a >= 3) pOver += p;
+    if (h >= 1 && a >= 1) pBtts += p;
+    if (p > best.p) best = { p, h, a };
+  }
+  const tot = pH + pD + pA;
+  pH /= tot; pD /= tot; pA /= tot;
+  pOver /= tot; pBtts /= tot;
+
+  const table = c.table || [];
+  const rowH = table.find(r => r.team.id === hid);
+  const rowA = table.find(r => r.team.id === aid);
+  const h2h = fin.filter(x => [x.homeTeam.id, x.awayTeam.id].includes(hid) && [x.homeTeam.id, x.awayTeam.id].includes(aid)).slice(0, 5);
+  const restDays = (list) => list.length ? Math.round((new Date(m.utcDate) - new Date(list[0].utcDate)) / 86400000) : null;
+  const formH = hAll.slice(0, 5).map(x => resultFor(x, hid));
+  const formA = aAll.slice(0, 5).map(x => resultFor(x, aid));
+  const scoring = list => {
+    const l5 = list.slice(0, 5);
+    return { marco: l5.filter(x => x.gf > 0).length, encaja: l5.filter(x => x.ga > 0).length, n: l5.length };
+  };
+
+  return { m, lh, la, pH, pD, pA, pOver, pUnder: 1 - pOver, pBtts, best, sample, hHome, aAway, avgHome, avgAway,
+    formH, formA, formScoreH: formScore(formH), formScoreA: formScore(formA),
+    scoringH: scoring(hAll.map(x => resultFor(x, hid))), scoringA: scoring(aAll.map(x => resultFor(x, aid))),
+    rivalH: avgRivalPos(hAll, hid, table), rivalA: avgRivalPos(aAll, aid, table),
+    rowH, rowA, h2h, restH: restDays(hAll), restA: restDays(aAll) };
+}
+
+const pct = v => (v * 100).toFixed(1) + '%';
+const fair = v => (v > 0 ? (1 / v).toFixed(2) : '—');
+
+function chips(list) {
+  return `<div class="chips">${list.map(x => `<span class="chip ${x.r}" title="${esc(x.opp.shortName||x.opp.name)} ${x.gf}-${x.ga}">${x.r}</span>`).join('') || '<span class="small">Sin datos</span>'}</div>`;
+}
+
+// Una fila de la tabla de cuotas: probabilidad, cuota justa, cuota de la casa y ventaja.
+function oddsRow(name, p, odd) {
+  if (!odd) return `<tr><td>${esc(name)}</td><td>${pct(p)}</td><td>${fair(p)}</td><td>—</td><td>—</td></tr>`;
+  const edge = p * odd - 1;
+  const cls = edge > 0 ? ' class="valor"' : '';
+  return `<tr><td>${esc(name)}</td><td>${pct(p)}</td><td>${fair(p)}</td><td>${odd.toFixed(2)}</td><td${cls}>${(edge*100).toFixed(1)}%</td></tr>`;
+}
+
+// Resumen final con recomendación calculada a partir del modelo y las cuotas introducidas.
+function summary(a, odds) {
+  const hn = label(a.m.homeTeam), an = label(a.m.awayTeam);
+  const cands = [
+    { n: `victoria ${hn}`, p: a.pH, o: odds.H },
+    { n: 'empate', p: a.pD, o: odds.D },
+    { n: `victoria ${an}`, p: a.pA, o: odds.A },
+    { n: 'más de 2,5 goles', p: a.pOver, o: odds.O },
+    { n: 'menos de 2,5 goles', p: a.pUnder, o: odds.U }
+  ].filter(c => c.o > 1).map(c => ({ ...c, e: c.p * c.o - 1 }));
+
+  const favs = [
+    { n: `victoria de ${hn}`, p: a.pH }, { n: 'empate', p: a.pD }, { n: `victoria de ${an}`, p: a.pA }
+  ].sort((x, y) => y.p - x.p);
+  const fav = favs[0];
+  const base = `El modelo espera ${a.lh.toFixed(2)} goles de ${hn} y ${a.la.toFixed(2)} de ${an}, con marcador más probable ${a.best.h}-${a.best.a}. El resultado más probable es la ${esc(fav.n)} (${pct(fav.p)}).`;
+
+  let tag, text, cls = '';
+  if (!cands.length) {
+    tag = 'Sin cuotas';
+    text = `${base} Sin cuotas introducidas no puedo medir si hay valor, así que <strong>no hay recomendación de apuesta</strong>.`;
+  } else {
+    const best = cands.reduce((x, y) => (y.e > x.e ? y : x));
+    if (best.e >= 0.05) {
+      tag = 'Apuesta de valor';
+      text = `${base} La opción con más ventaja es <strong>${esc(best.n)}</strong> a cuota ${best.o.toFixed(2)}, con una ventaja del ${(best.e*100).toFixed(1)}% según el modelo. Recomendación: apostar solo una cantidad pequeña y asumida, porque el modelo no conoce lesiones ni alineaciones.`;
+    } else {
+      tag = 'No apostar';
+      cls = ' no';
+      text = `${base} Ninguna cuota ofrece una ventaja suficiente (la mejor es ${esc(best.n)} con ${(best.e*100).toFixed(1)}%). <strong>Recomendación: no apostar en este partido.</strong>`;
+    }
+  }
+
+  return `
+  <div class="card reco${cls}">
+    <span class="tag">Resumen y recomendación · ${tag}</span>
+    <p>${text}</p>
+  </div>`;
+}
+
+function render(a, odds) {
+  const { m } = a;
+  const hn = label(m.homeTeam), an = label(m.awayTeam);
+  const warn = a.sample < 3 ? `<p class="warn">Pocos partidos para estimar en casa/fuera (${a.sample}). Fiabilidad baja.</p>` : '';
+  const pos = r => r ? `${r.position}º · ${r.points} pts · DG ${r.goalDifference > 0 ? '+' : ''}${r.goalDifference} · ${r.playedGames} PJ` : 'Sin datos';
+  const h2h = a.h2h.length
+    ? a.h2h.map(x => `${esc(x.utcDate.slice(0,10))}: ${label(x.homeTeam)} ${x.score.fullTime.home}-${x.score.fullTime.away} ${label(x.awayTeam)}`).join('<br>')
+    : 'Sin enfrentamientos recientes en esta temporada.';
+  const rest = d => d == null ? 'Sin datos' : `${d} días desde su último partido`;
+  const fs = v => v == null ? '—' : Math.round(v * 100) + '/100';
+  const rp = v => v == null ? '—' : v.toFixed(1) + 'º de media';
+  const sc = s => `marcó en ${s.marco} de sus últimos ${s.n} y encajó en ${s.encaja}`;
+
+  const bars = [
+    [`Victoria ${hn}`, a.pH], ['Empate', a.pD], [`Victoria ${an}`, a.pA]
+  ].map(([l, v]) => `<div class="small">${esc(l)} · cuota justa ${fair(v)}</div><div class="bar"><span style="width:${(v*100).toFixed(1)}%"></span></div>`).join('');
+
+  const hasOdds = odds.H || odds.D || odds.A || odds.O || odds.U;
+  let oddsTable = '';
+  if (hasOdds) {
+    oddsTable = `
+    <div class="card">
+      <h2>Ventaja frente a las cuotas de la casa</h2>
+      <table>
+        <tr><th>Resultado</th><th>Modelo</th><th>Cuota justa</th><th>Casa</th><th>Ventaja</th></tr>
+        ${oddsRow(`Victoria ${hn}`, a.pH, odds.H)}
+        ${oddsRow('Empate', a.pD, odds.D)}
+        ${oddsRow(`Victoria ${an}`, a.pA, odds.A)}
+        ${oddsRow('Más de 2,5', a.pOver, odds.O)}
+        ${oddsRow('Menos de 2,5', a.pUnder, odds.U)}
+      </table>
+      <p class="small" style="margin-top:10px">Ventaja = probabilidad del modelo × cuota − 1. Solo es interesante si es positiva, y aun así el modelo puede equivocarse: no tiene en cuenta lesiones ni alineaciones.</p>
+    </div>`;
+  }
+
+  return `
+  <div class="card">
+    <h2>${hn} vs ${an}</h2>
+    <p class="small">${m.matchday ? 'J' + esc(m.matchday) + ' · ' : ''}${new Date(m.utcDate).toLocaleString('es-ES',{dateStyle:'medium',timeStyle:'short'})}</p>
+    ${warn}
+    <div class="probs">
+      <div><b>${pct(a.pH)}</b>${hn}</div>
+      <div><b>${pct(a.pD)}</b>Empate</div>
+      <div><b>${pct(a.pA)}</b>${an}</div>
+    </div>
+    <p class="small" style="margin-top:14px">Goles esperados: ${a.lh.toFixed(2)} (${hn}) y ${a.la.toFixed(2)} (${an}). Marcador más probable: ${a.best.h}-${a.best.a}.</p>
+    ${bars}
+    <p class="small">Cuota justa = 1 / probabilidad.</p>
+  </div>
+  ${oddsTable}
+  <div class="grid2">
+    <div class="card">
+      <h2>Mercados de goles</h2>
+      <table>
+        <tr><th>Mercado</th><th>Probabilidad</th></tr>
+        <tr><td>Más de 2,5 goles</td><td>${pct(a.pOver)}</td></tr>
+        <tr><td>Menos de 2,5 goles</td><td>${pct(a.pUnder)}</td></tr>
+        <tr><td>Ambos marcan</td><td>${pct(a.pBtts)}</td></tr>
+      </table>
+      <p class="small" style="margin-top:10px">Doble oportunidad: local o empate ${pct(a.pH + a.pD)}, visitante o empate ${pct(a.pA + a.pD)}.</p>
+    </div>
+    <div class="card">
+      <h2>Clasificación</h2>
+      <p><b>${hn}:</b> ${pos(a.rowH)}</p>
+      <p><b>${an}:</b> ${pos(a.rowA)}</p>
+      <p class="small">Posición media de los últimos rivales: ${hn} ${rp(a.rivalH)}, ${an} ${rp(a.rivalA)}.</p>
+    </div>
+    <div class="card">
+      <h2>Forma reciente</h2>
+      <p class="small"><b>${hn}</b> · forma ponderada ${fs(a.formScoreH)}</p>${chips(a.formH)}
+      <p class="small">${sc(a.scoringH)}</p>
+      <p class="small" style="margin-top:12px"><b>${an}</b> · forma ponderada ${fs(a.formScoreA)}</p>${chips(a.formA)}
+      <p class="small">${sc(a.scoringA)}</p>
+    </div>
+    <div class="card">
+      <h2>Rendimiento por campo</h2>
+      <table>
+        <tr><th></th><th>GF</th><th>GC</th><th>PJ</th></tr>
+        <tr><td>${hn} en casa</td><td>${a.hHome.gf?.toFixed(2) ?? '—'}</td><td>${a.hHome.ga?.toFixed(2) ?? '—'}</td><td>${a.hHome.n}</td></tr>
+        <tr><td>${an} fuera</td><td>${a.aAway.gf?.toFixed(2) ?? '—'}</td><td>${a.aAway.ga?.toFixed(2) ?? '—'}</td><td>${a.aAway.n}</td></tr>
+      </table>
+      <p class="small" style="margin-top:10px">Media de la competición: ${a.avgHome.toFixed(2)} goles en casa y ${a.avgAway.toFixed(2)} fuera.</p>
+    </div>
+    <div class="card">
+      <h2>Enfrentamientos y descanso</h2>
+      <p class="small">${h2h}</p>
+      <p class="small" style="margin-top:12px">${hn}: ${rest(a.restH)}<br>${an}: ${rest(a.restA)}</p>
+    </div>
+  </div>
+  ${summary(a, odds)}
+  <p class="small">Modelo orientativo basado en goles de la temporada actual (distribución de Poisson). No tiene en cuenta lesiones, alineaciones, sanciones ni motivación. Apostar implica riesgo: decide con criterio propio y no apuestes más de lo que puedas perder.</p>`;
+}
+
+loadLeague($('league').value);
+</script>
+</body>
+</html>
