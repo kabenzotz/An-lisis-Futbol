@@ -89,6 +89,7 @@ td.valor{color:var(--ok);font-weight:700}
     <div><label for="oO">Más de 2,5</label><input id="oO" type="number" step="0.01" min="1" inputmode="decimal"></div>
     <div><label for="oU">Menos de 2,5</label><input id="oU" type="number" step="0.01" min="1" inputmode="decimal"></div>
   </div>
+  <p class="warn" id="oddsNote"></p>
   <p class="small" style="margin-top:12px">Escribe las cuotas decimales de tu casa. La página calcula la ventaja de cada una según el modelo. Déjalas vacías si no las tienes.</p>
 </div>
 
@@ -101,7 +102,7 @@ const label = t => esc(t.shortName || t.name);
 let cache = {};
 
 $('league').onchange = () => loadLeague($('league').value);
-$('match').onchange = () => showMatch();
+$('match').onchange = () => { fillAutoOdds(); showMatch(); };
 ['oH','oD','oA','oO','oU'].forEach(id => $(id).oninput = () => showMatch());
 
 async function loadLeague(code) {
@@ -135,6 +136,7 @@ async function loadLeague(code) {
       $('match').innerHTML = opts;
       $('match').disabled = false;
       $('msg').textContent = `${c.finished.length} partidos jugados, ${c.upcoming.length} pendientes.${upd}`;
+      fillAutoOdds();
       showMatch();
     } else {
       $('match').innerHTML = '<option>No hay partidos próximos</option>';
@@ -176,14 +178,22 @@ function bestPrices(ev) {
   return out;
 }
 
+// Rellena los campos con las cuotas automáticas. Solo se llama al cargar la liga o al cambiar de partido.
+function fillAutoOdds() {
+  const c = cache[$('league').value];
+  const id = Number($('match').value);
+  const m = c && c.upcoming.find(x => x.id === id);
+  const bp = m ? bestPrices(findOdds(c.odds || [], m)) : {};
+  ['H','D','A','O','U'].forEach(k => $('o' + k).value = bp[k] ? bp[k].toFixed(2) : '');
+  $('oddsNote').textContent = (bp.H || bp.O) ? '' : 'No hay cuotas automáticas para este partido. Escríbelas tú si las tienes.';
+}
+
 function showMatch() {
   try {
     const c = cache[$('league').value];
     const id = Number($('match').value);
     const m = c && c.upcoming.find(x => x.id === id);
     if (!m) return;
-    const bp = bestPrices(findOdds(c.odds || [], m));
-    ['H','D','A','O','U'].forEach(k => $('o' + k).value = bp[k] ? bp[k].toFixed(2) : '');
     const odds = {
       H: parseFloat($('oH').value) || 0,
       D: parseFloat($('oD').value) || 0,
